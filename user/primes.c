@@ -3,7 +3,7 @@
 
 void dochildwork(int divider, int fdnum)
 {
-    printf("prime: %d\n", divider);
+    printf("prime %d\n", divider);
     int tempnum = 0;
     int flag = 0;
     int p[2];
