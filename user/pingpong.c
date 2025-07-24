@@ -2,40 +2,45 @@
 #include "user/user.h"
 
 int main(int argc, char *argv[]){
-    printf("pingpong stressing\n");
 
     int p1[2];
     int p2[2];
 
-    pipe(p1);
-    pipe(p2);
+    if (pipe(p1) == -1 || pipe(p2) == -1) {
+        fprintf(2, "Error: pipe creation failed.\n");
+        exit(1);
+    }
     if(fork() == 0)
     {
-        close(0); close(1);
-        // child
-        dup(p1[0]);
-        dup(p2[1]);
-        read(0, "1", 1);
-        printf("%d: reveived ping\n", getpid());
-        write(1, "1", 1);
+        char buf[1];
+        
         close(p1[1]);
-        close(p1[0]);
         close(p2[0]);
+        if (read(p1[0], buf, 1) != 1) {
+            fprintf(2, "child read failed\n");
+            exit(1);
+        }
+        // read(p1[0], buf, 1); 
+        close(p1[0]);
+        printf("%d: received ping\n", getpid());
+        write(p2[1], "1", 1);
         close(p2[1]);
+
     }else
     {
-        close(0); close(1);
-        dup(p2[0]);
-        dup(p1[1]);
-        printf("parent write\n");
-        write(1, "1", 1);
-        wait((int *) 0);
-        read(0, "1", 1);
-        printf("%d: reveived ping\n", getpid());
-        close(p1[1]);
         close(p1[0]);
-        close(p2[0]);
         close(p2[1]);
+        char buf[1];
+        buf[0] = '1';
+        write(p1[1], buf, 1);
+        close(p1[1]);
+        if (read(p2[0], buf, 1) != 1) {
+            fprintf(2, "parent read failed\n");
+            exit(1);
+        }
+        close(p2[0]); 
+        printf("%d: received pong\n", getpid());
+
     }
     exit(0);
 }
