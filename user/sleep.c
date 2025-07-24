@@ -1,0 +1,14 @@
+#include "kernel/types.h"
+#include "user/user.h"
+
+int main(int argc, char *argv[]){
+    printf("sleep stressing\n");
+    int ticksCount = atoi(argv[1]);
+    if(argc != 2)
+    {
+        fprintf(2, "Wrong parameter number, please check your input!\n");
+        exit(1);
+    }
+    sleep(ticksCount);
+    exit(0);
+}
