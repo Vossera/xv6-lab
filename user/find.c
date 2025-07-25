@@ -48,7 +48,7 @@ void findSpecificFileInDirectory(char *path, char* name)
                 if(st.type == 2){
                     if(strcmp(name, de.name) == 0)
                     {
-                        fprintf(0, "%s\n", buf);
+                        fprintf(1, "%s\n", buf);
                     }
                 }else if(st.type == 1)
                 {

@@ -17,7 +17,7 @@ int main(int argc, char *argv[])
     }
     char tmp;
     //char *command = argv[1];
-    while (read(0, &tmp, sizeof(char)))
+    while (read(0, &tmp, sizeof(char)) > 0)
     {
         if(tmp == ' ')
         {
@@ -45,7 +45,7 @@ int main(int argc, char *argv[])
             parameters[parai] = tmpstring;
             parai++;
 
-            
+            parameters[parai] = 0; // 确保参数数组以 NULL 结尾
             //exec command
             if(fork() == 0)
             {
@@ -56,20 +56,39 @@ int main(int argc, char *argv[])
             }
 
             // resetup
-            free(parameters);
-            char **parameters = (char**)malloc(MAXARG * sizeof(char*));
-            int parai = 0;
-            for (int i = 0; i < argc-1; i++)
-            {
-                parameters[parai++] = argv[i+1];
-            }
+            // 释放动态分配的参数（从 argc - 1 开始）
+                for (int i = argc - 1; i < parai; i++) {
+                    free(parameters[i]);
+                    parameters[i] = 0;
+                }
+                parai = argc - 1; // 恢复初始参数计数
         }else {
+    
             buf[bufi] = tmp;
             bufi++;
         }
     }
+    if (bufi > 0) {
+        buf[bufi] = '\0';
+        char *tmpstring = (char *)malloc(sizeof(char) * (bufi + 1));
+        if (!tmpstring) {
+            fprintf(2, "malloc failed\n");
+            exit(1);
+        }
+        memcpy(tmpstring, buf, bufi + 1);
+        parameters[parai++] = tmpstring;
+        parameters[parai] = 0;
 
-    // 还有最后一个参数呢
+        if (fork() == 0) {
+            exec(argv[1], parameters);
+            fprintf(2, "exec %s failed\n", argv[1]);
+            exit(1);
+        } else {
+            wait((int *)0);
+        }
+    }
+
+
     exit(0);
     
 }
