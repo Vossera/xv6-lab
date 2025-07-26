@@ -104,6 +104,9 @@ sys_trace(void)
   {
     return -1;
   }
-  curProc->trace_flag = 1;
-  return 1;
+  int mask;
+  if(argint(0, &mask) < 0)
+    return -1;
+  curProc->trace_mask = mask;
+  return 0;
 }
