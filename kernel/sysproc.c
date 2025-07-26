@@ -95,3 +95,15 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_trace(void)
+{
+  struct proc * curProc = myproc();
+  if(curProc == 0)
+  {
+    return -1;
+  }
+  curProc->trace_flag = 1;
+  return 1;
+}
