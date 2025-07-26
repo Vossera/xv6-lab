@@ -110,3 +110,10 @@ sys_trace(void)
   curProc->trace_mask = mask;
   return 0;
 }
+
+uint64
+sys_sysinfo(void)
+{
+  printf("here is sysinfo\n");
+  return 0;
+}

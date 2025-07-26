@@ -1,7 +1,7 @@
 #include "kernel/types.h"
 #include "kernel/riscv.h"
-#include "kernel/sysinfo.h"
-#include "user/user.h"
+#include "kernel/sysinfo.h" // 这里是结构体的定义
+#include "user/user.h" //这里只是声明了结构体
 
 
 void
