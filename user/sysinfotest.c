@@ -125,8 +125,11 @@ main(int argc, char *argv[])
 {
   printf("sysinfotest: start\n");
   testcall();
+  printf("test call ok \n");
   testmem();
+  printf("test mem ok \n");
   testproc();
+  printf("test proc ok \n");
   printf("sysinfotest: OK\n");
   exit(0);
 }

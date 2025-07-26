@@ -656,3 +656,21 @@ procdump(void)
     printf("\n");
   }
 }
+
+
+// calculate the process count which are using
+int countUsing(){
+  struct proc * p;
+  int count = 0;
+  for(p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if(p->state == UNUSED) {
+      release(&p->lock);
+      break;
+    } else {
+      release(&p->lock);
+      count ++;
+    }
+  }
+  return count;
+}

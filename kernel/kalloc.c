@@ -8,6 +8,7 @@
 #include "spinlock.h"
 #include "riscv.h"
 #include "defs.h"
+#include "proc.h"
 
 void freerange(void *pa_start, void *pa_end);
 
@@ -79,4 +80,21 @@ kalloc(void)
   if(r)
     memset((char*)r, 5, PGSIZE); // fill with junk
   return (void*)r;
+}
+
+int
+countfree()
+{
+  int n = 0;
+  // 传入页面，不断申请
+  while(1){
+    if(growproc(PGSIZE) == -1){
+      break;
+    }
+    n += PGSIZE;
+  }
+  // 算出之后释放
+  growproc(-n);
+  // 返回
+  return n;
 }
