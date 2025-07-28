@@ -75,12 +75,32 @@ sys_sleep(void)
   return 0;
 }
 
-
 #ifdef LAB_PGTBL
 int
 sys_pgaccess(void)
 {
   // lab pgtbl: your code here.
+  uint64 va;
+  int n;
+  uint64 user_addr;
+  if(argaddr(0, &va) < 0)
+    return -1;
+  if(argint(0, &n) < 0)
+    return -1;
+  if(n > 64) return -1;
+  if(argaddr(0, &user_addr) < 0)
+    return -1;
+  pte_t* pte_base_addr = walk(myproc()->pagetable, va, 0);
+  uint64 bitmask = 0;
+  for (int i = 0; i < n; i++)
+  {
+    if((*(pte_base_addr + i * PGSIZE) & PTE_A) == PTE_A) {
+      bitmask |= 1L << i;
+      pte_base_addr[i] ^= PTE_A; 
+    }
+  }
+  copyout(myproc()->pagetable, user_addr, (char *)&bitmask, sizeof(uint64));
+  
   return 0;
 }
 #endif
@@ -107,3 +127,4 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
