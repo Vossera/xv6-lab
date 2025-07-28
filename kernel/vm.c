@@ -432,3 +432,37 @@ copyinstr(pagetable_t pagetable, char *dst, uint64 srcva, uint64 max)
     return -1;
   }
 }
+
+
+void printwalk(pte_t pte, int depth, int index, int leaf_flag){
+  printf("..");
+  for (int i = 1; i < depth; i++)
+  {
+    printf(" ..");
+  }
+  pagetable_t pagetable = (pagetable_t)PTE2PA(pte);
+  printf("%d: pte %p pa %p\n", index, pte, PTE2PA(pte));
+  if(leaf_flag == 1) return;
+  for(int i =0; i < 512; i++){
+    pte_t pte = pagetable[i];
+    if((pte & PTE_V) && (pte & (PTE_R|PTE_W|PTE_X)) == 0){
+      // this PTE points to a lower-level page table.
+      printwalk(pte, depth + 1, i, 0);
+    }
+    else if(pte & PTE_V) {
+      printwalk(pte, depth + 1, i, 1);
+    }
+  }
+}
+// print the page table.
+void 
+vmprint(pagetable_t pagetable){
+  printf("page table %p\n", pagetable);
+  for(int i =0; i < 512; i++){
+    pte_t pte = pagetable[i];
+    if((pte & PTE_V) && (pte & (PTE_R|PTE_W|PTE_X)) == 0){
+      // this PTE points to a lower-level page table.
+      printwalk(pte, 1, i, 0);
+    }
+  }
+}
