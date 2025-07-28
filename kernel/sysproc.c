@@ -85,18 +85,19 @@ sys_pgaccess(void)
   uint64 user_addr;
   if(argaddr(0, &va) < 0)
     return -1;
-  if(argint(0, &n) < 0)
+  if(argint(1, &n) < 0)
     return -1;
   if(n > 64) return -1;
-  if(argaddr(0, &user_addr) < 0)
+  if(argaddr(2, &user_addr) < 0)
     return -1;
-  pte_t* pte_base_addr = walk(myproc()->pagetable, va, 0);
   uint64 bitmask = 0;
   for (int i = 0; i < n; i++)
   {
-    if((*(pte_base_addr + i * PGSIZE) & PTE_A) == PTE_A) {
+    pte_t* pte_addr = walk(myproc()->pagetable, va + PGSIZE * i, 0);
+
+    if((*pte_addr & PTE_A) == PTE_A) {
       bitmask |= 1L << i;
-      pte_base_addr[i] ^= PTE_A; 
+      *(pte_addr) ^= PTE_A; 
     }
   }
   copyout(myproc()->pagetable, user_addr, (char *)&bitmask, sizeof(uint64));
