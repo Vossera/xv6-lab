@@ -78,7 +78,26 @@ usertrap(void)
 
   // give up the CPU if this is a timer interrupt.
   if(which_dev == 2)
-    yield();
+  {
+    struct proc *p = myproc();
+    
+    if(p->alarminterval != 0 && p->alarmtrapframe == 0){
+      p->alarmpassedticks += 1;
+      if (p->alarminterval == p->alarmpassedticks)
+      {
+        p->alarmpassedticks = 0;
+        p->alarmtrapframe = kalloc();
+        memmove(p->alarmtrapframe, p->trapframe, PGSIZE); 
+        p->trapframe->epc = p->alarmfuncaddr;
+
+      }else {
+        yield();
+      }
+    }
+    else {
+      yield();
+    }
+  }
 
   usertrapret();
 }
