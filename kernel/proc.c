@@ -126,7 +126,11 @@ found:
     release(&p->lock);
     return 0;
   }
-
+  if((p->alarmtrapframe = (struct trapframe *)kalloc()) == 0){
+    freeproc(p);
+    release(&p->lock);
+    return 0;
+  }
   // An empty user page table.
   p->pagetable = proc_pagetable(p);
   if(p->pagetable == 0){
@@ -144,6 +148,7 @@ found:
   p->alarminterval = 0;
   p->alarmpassedticks = 0;
   p->alarmfuncaddr = 0;
+  p->isinhandler = 0;
   return p;
 }
 
@@ -173,6 +178,7 @@ freeproc(struct proc *p)
   p->alarmfuncaddr = 0;
   p->alarminterval = 0;
   p->alarmpassedticks = 0;
+  p->isinhandler = 0;
 }
 
 // Create a user page table for a given process,

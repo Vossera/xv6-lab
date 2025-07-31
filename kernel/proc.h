@@ -107,6 +107,7 @@ struct proc {
   char name[16];               // Process name (debugging)
 
   // alarm
+  uint64 isinhandler;
   uint64 alarmfuncaddr;
   uint64 alarminterval;
   uint64 alarmpassedticks;

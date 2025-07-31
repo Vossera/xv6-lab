@@ -104,7 +104,7 @@ sys_sigalarm(void)
   if(argint(0, &interval) < 0)
     return -1;
   uint64 p;
-  if(argaddr(0, &p) < 0)
+  if(argaddr(1, &p) < 0)
     return -1;
   struct proc* proc = myproc();
   
@@ -119,10 +119,9 @@ uint64
 sys_sigreturn(void)
 {
   struct proc* proc = myproc();
-  if(proc->alarmtrapframe != 0){
-    memmove(proc->trapframe, proc->alarmtrapframe, PGSIZE);
-    kfree(proc->alarmtrapframe);
-    proc->alarmtrapframe = 0;
+  if(proc->isinhandler == 1){
+    proc->isinhandler = 0;
+    *proc->trapframe = *proc->alarmtrapframe;
   }
   return 0;
 }

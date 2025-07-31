@@ -81,13 +81,13 @@ usertrap(void)
   {
     struct proc *p = myproc();
     
-    if(p->alarminterval != 0 && p->alarmtrapframe == 0){
+    if(!p->isinhandler && p->alarminterval != 0){
       p->alarmpassedticks += 1;
       if (p->alarminterval == p->alarmpassedticks)
       {
+        p->isinhandler = 1;
         p->alarmpassedticks = 0;
-        p->alarmtrapframe = kalloc();
-        memmove(p->alarmtrapframe, p->trapframe, PGSIZE); 
+        *p->alarmtrapframe = *p->trapframe;
         p->trapframe->epc = p->alarmfuncaddr;
 
       }else {
