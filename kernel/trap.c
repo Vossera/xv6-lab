@@ -65,6 +65,22 @@ usertrap(void)
     intr_on();
 
     syscall();
+  } else if(r_scause() == 15)
+  {
+    // 看看有没有cow标签，没有直接kill，报不合法的写操作。
+    // 有的话进行写时复制。
+    // 判断是不是page fault， 你怎么知道是COW的页面？用pte中的flag，找到VA， 分配物理页面， 重新指， 两个set，PTE_W set. 问题是你怎么设parent的呢？
+    uint64 va = r_stval();
+    pagetable_t pgtabl = myproc()->pagetable;
+    pte_t* pte = walk(pgtabl, va, 0);
+    if((*pte & PTE_COW) != PTE_COW){
+      printf("attempt to write read-only page\n");
+      p->killed = 1;
+    }else{
+      if(copyOnWrite(va, pgtabl, pte) == -1){
+        p->killed = 1;
+      }
+    }
   } else if((which_dev = devintr()) != 0){
     // ok
   } else {

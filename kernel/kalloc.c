@@ -23,6 +23,44 @@ struct {
   struct run *freelist;
 } kmem;
 
+
+struct paref_count
+{
+  struct spinlock lock;
+  uint64 refcountArr[(PHYSTOP - KERNBASE) / PGSIZE];
+} refcnt;
+
+inline
+uint64
+pgindex(uint64 pa){
+  return (pa - KERNBASE) / PGSIZE;
+}
+
+inline
+uint
+refcnt_getter(uint64 pa){
+  return refcnt.refcountArr[pgindex(pa)];
+}
+
+void
+refcnt_incr(uint64 pa, int n){
+  acquire(&refcnt.lock);
+  refcnt.refcountArr[pgindex(pa)] += n;
+  release(&refcnt.lock);
+}
+
+inline
+void
+acquire_refcnt(){
+  acquire(&refcnt.lock);
+}
+
+inline
+void
+release_refcnt(){
+  release(&refcnt.lock);
+}
+
 void
 kinit()
 {

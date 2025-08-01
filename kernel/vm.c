@@ -15,6 +15,7 @@ extern char etext[];  // kernel.ld sets this to end of kernel code.
 
 extern char trampoline[]; // trampoline.S
 
+
 // Make a direct-map page table for the kernel.
 pagetable_t
 kvmmake(void)
@@ -151,6 +152,7 @@ mappages(pagetable_t pagetable, uint64 va, uint64 size, uint64 pa, int perm)
     if(*pte & PTE_V)
       panic("mappages: remap");
     *pte = PA2PTE(pa) | perm | PTE_V;
+    refcnt_incr(pa, 1);
     if(a == last)
       break;
     a += PGSIZE;
@@ -180,7 +182,12 @@ uvmunmap(pagetable_t pagetable, uint64 va, uint64 npages, int do_free)
       panic("uvmunmap: not a leaf");
     if(do_free){
       uint64 pa = PTE2PA(*pte);
-      kfree((void*)pa);
+      refcnt_incr(pa, -1);
+      acquire_refcnt();
+      if(refcnt_getter(pa) == 0){
+        kfree((void*)pa);
+      }
+      release_refcnt();
     }
     *pte = 0;
   }
@@ -303,22 +310,27 @@ uvmcopy(pagetable_t old, pagetable_t new, uint64 sz)
   pte_t *pte;
   uint64 pa, i;
   uint flags;
-  char *mem;
 
   for(i = 0; i < sz; i += PGSIZE){
     if((pte = walk(old, i, 0)) == 0)
       panic("uvmcopy: pte should exist");
     if((*pte & PTE_V) == 0)
       panic("uvmcopy: page not present");
+    if((*pte & PTE_W) != PTE_W)
+    {
+      //can't write, do nothing
+    }else {
+      // can write
+      *pte &= ~PTE_W;
+      *pte |= PTE_COW;
+    }
     pa = PTE2PA(*pte);
     flags = PTE_FLAGS(*pte);
-    if((mem = kalloc()) == 0)
-      goto err;
-    memmove(mem, (char*)pa, PGSIZE);
-    if(mappages(new, i, PGSIZE, (uint64)mem, flags) != 0){
-      kfree(mem);
+
+    if(mappages(new, i, PGSIZE, (uint64)pa, flags) != 0){
       goto err;
     }
+    refcnt_incr(pa, 1);
   }
   return 0;
 
@@ -431,4 +443,36 @@ copyinstr(pagetable_t pagetable, char *dst, uint64 srcva, uint64 max)
   } else {
     return -1;
   }
+}
+
+
+uint copyOnWrite(uint64 va, pagetable_t pagetable, pte_t* pte){
+  //找到VA， 分配物理页面， 重新指， 两个set，PTE_W set. 问题是你怎么设parent的呢？
+  uint64 oldpa = PTE2PA(*pte);
+  // 找refcnt，如果等于1， 直接改标志就行，改PTE_W,PTE_COW
+  // 如果大于1 申请一个页面，如果内存不够，直接返回kill
+  void* pa;
+  acquire_refcnt();
+  uint64 cnt = refcnt_getter(oldpa);
+  if(cnt > 1){
+    if((pa = kalloc()) == 0){
+      printf("no free page \n");
+      return -1;
+    }else {
+      // 获取old pa
+      memmove(pa, (void*)oldpa, PGSIZE);
+      mappages(pagetable, va, PGSIZE, (uint64)pa, 0);
+
+      // 把以前的old pa 引用减一
+      refcnt_incr(oldpa, -1);
+      // 改pte
+      *pte &= ~PTE_COW;
+      *pte |= PTE_W;
+    }
+  }else if(cnt == 1){
+    *pte &= ~PTE_COW;
+    *pte |= PTE_W;
+  }
+  release_refcnt();
+  return 0;
 }
