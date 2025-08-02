@@ -17,6 +17,8 @@ struct entry *table[NBUCKET];
 int keys[NKEYS];
 int nthread = 1;
 
+pthread_mutex_t locks[NBUCKET];            // declare a lock
+pthread_mutex_t lock;
 
 double
 now()
@@ -29,17 +31,20 @@ now()
 static void 
 insert(int key, int value, struct entry **p, struct entry *n)
 {
+
   struct entry *e = malloc(sizeof(struct entry));
   e->key = key;
   e->value = value;
   e->next = n;
   *p = e;
+
 }
 
 static 
 void put(int key, int value)
 {
   int i = key % NBUCKET;
+ pthread_mutex_lock(locks + i);       // acquire lock
 
   // is the key already present?
   struct entry *e = 0;
@@ -51,9 +56,12 @@ void put(int key, int value)
     // update the existing key.
     e->value = value;
   } else {
+    //pthread_mutex_lock(&lock); 
     // the new is new.
     insert(key, value, &table[i], table[i]);
+    //pthread_mutex_unlock(&lock);
   }
+   pthread_mutex_unlock(locks + i);     // release lock
 
 }
 
@@ -105,7 +113,13 @@ main(int argc, char *argv[])
   void *value;
   double t1, t0;
 
+  for (int i = 0; i < NBUCKET; i++)
+  {
+    pthread_mutex_init(locks + i, NULL); // initialize the lock
 
+  }
+  
+  // pthread_mutex_init(&lock, NULL);
   if (argc < 2) {
     fprintf(stderr, "Usage: %s nthreads\n", argv[0]);
     exit(-1);
