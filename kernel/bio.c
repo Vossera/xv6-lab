@@ -96,7 +96,7 @@ bget(uint dev, uint blockno)
   acquiresleep(&bcache.bucketlock[idx]);
 
   // Is the block already cached?
-  for (b=&bcache.hashtable[idx]; b; b=b->bucketNext)
+  for (b=bcache.hashtable[idx].bucketNext; b; b=b->bucketNext)
   {
     if(b->dev == dev && b->blockno == blockno){
       b->refcnt ++;
@@ -118,7 +118,7 @@ bget(uint dev, uint blockno)
 
   // Not cached.
   // Recycle the bucket
-  for(b=&bcache.hashtable[idx]; b; b=b->bucketNext){
+  for(b=bcache.hashtable[idx].bucketNext; b; b=b->bucketNext){
     if(b->refcnt == 0){
       b->dev = dev;
       b->blockno = blockno;
@@ -126,6 +126,7 @@ bget(uint dev, uint blockno)
       b->refcnt = 1;
       releasesleep(&bcache.bucketlock[idx]);
       acquiresleep(&b->lock);
+      return b;
     }
   }
   acquire(&bcache.lock);
@@ -150,6 +151,7 @@ bget(uint dev, uint blockno)
       b->bucketNext = bcache.hashtable[idx].bucketNext;
       bcache.hashtable[idx].bucketNext = b;
       release(&bcache.lock);
+      releasesleep(&bcache.bucketlock[newidx]);
       releasesleep(&bcache.bucketlock[idx]);
       acquiresleep(&b->lock);
       return b;
@@ -197,8 +199,8 @@ brelse(struct buf *b)
   uint idx = hashfunc(b->blockno);
   acquiresleep(&bcache.bucketlock[idx]);
   b->refcnt--;
-  acquire(&bcache.lock);
   if (b->refcnt == 0) {
+    acquire(&bcache.lock);
     // no one is waiting for it.
     b->next->prev = b->prev;
     b->prev->next = b->next;
@@ -206,8 +208,9 @@ brelse(struct buf *b)
     b->prev = &bcache.head;
     bcache.head.next->prev = b;
     bcache.head.next = b;
+    release(&bcache.lock);
   }
-  release(&bcache.lock);
+  releasesleep(&bcache.bucketlock[idx]);
 }
 
 void
