@@ -102,7 +102,28 @@ e1000_transmit(struct mbuf *m)
   // the TX descriptor ring so that the e1000 sends it. Stash
   // a pointer so that it can be freed after sending.
   //
-  
+  printf("hello from trans\n");
+  acquire(&e1000_lock);
+  uint32 tail = regs[E1000_TDT];
+  struct tx_desc *desc;
+  desc = &tx_ring[tail];
+  // check if the ring is overflowing
+  if ((desc->status & E1000_TXD_STAT_DD) == 0) {
+    release(&e1000_lock);
+    return -1;
+  }
+  // free the last mbuf that was transmitted, why use tx_mbufs? not desc -> addr? DMA
+  if (tx_mbufs[tail]) {
+    mbuffree(tx_mbufs[tail]);
+    tx_mbufs[tail] = 0;
+  }
+  desc->addr = (uint64)m->head;
+  desc->length = m->len;
+  desc->cmd = E1000_TXD_CMD_RS | E1000_TXD_CMD_EOP;
+
+  tx_mbufs[tail] = m;
+  regs[E1000_TDT] = (tail + 1) % TX_RING_SIZE;
+  release(&e1000_lock);
   return 0;
 }
 
@@ -112,7 +133,24 @@ e1000_recv(void)
   //
   // Your code here.
   //
+  printf("hello from recv\n");
   // Check for packets that have arrived from the e1000
+  while (1)
+  {
+      uint32 idx = (regs[E1000_RDT] + 1) % RX_RING_SIZE;
+      struct rx_desc *desc;
+      desc = &rx_ring[idx];
+      if(!(desc->status & E1000_RXD_STAT_DD)){
+        return;
+      } 
+      rx_mbufs[idx]->len = desc->length;
+      net_rx(rx_mbufs[idx]);
+      rx_mbufs[idx] = mbufalloc(0);
+      desc->addr = (uint64)rx_mbufs[idx]->head;
+      desc->status = 0;
+      regs[E1000_RDT] = idx;
+  }
+
   // Create and deliver an mbuf for each packet (using net_rx()).
   //
 }
